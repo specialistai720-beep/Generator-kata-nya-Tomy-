@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone Quote Generator Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #000; color: #fff; min-height: 100vh; display: flex; justify-content: center; padding: 20px; }
+        
+        /* Background */
+        .bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; 
+               background: radial-gradient(circle at top right, #2d1b69, #000); }
+
+        .app-card { width: 100%; max-width: 450px; background: rgba(20, 20, 20, 0.9); 
+                    border: 1px solid #333; border-radius: 24px; padding: 25px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        
+        .header h2 { font-weight: 800; font-size: 22px; text-align: center; margin-bottom: 5px;
+                     background: linear-gradient(90deg, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* Style untuk teks "Created by Tomy" */
+        .attribution { text-align: center; font-size: 11px; color: #666; margin-bottom: 20px; font-weight: 500; letter-spacing: 1px; }
+
+        .label { display: block; font-size: 11px; font-weight: 700; color: #888; margin: 10px 0 5px 5px; text-transform: uppercase; }
+        
+        .input-field { width: 100%; background: #1a1a1a; border: 1px solid #333; color: #fff; padding: 12px; 
+                       border-radius: 12px; font-size: 14px; outline: none; transition: 0.3s; margin-bottom: 5px; }
+        .input-field:focus { border-color: #818cf8; background: #222; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 14px; font-weight: 800; cursor: pointer; transition: 0.2s; 
+               display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 15px; }
+        
+        .btn-gen { background: #4f46e5; color: white; }
+        .btn-gen:hover { background: #4338ca; }
+        .btn-gen:disabled { background: #333; cursor: not-allowed; opacity: 0.5; }
+
+        .btn-dl { background: #10b981; color: white; display: none; }
+        .btn-dl:hover { background: #059669; }
+
+        .preview-box { margin-top: 20px; border-radius: 15px; overflow: hidden; background: #0a0a0a;
+                       border: 1px dashed #444; min-height: 150px; display: flex; align-items: center; justify-content: center; position: relative; }
+        
+        #resultImg { 
+            width: 100%; 
+            display: none; 
+            cursor: pointer; 
+            z-index: 10;
+            position: relative;
+            -webkit-touch-callout: default !important; 
+            user-select: auto !important;
+        }
+
+        .spinner { width: 35px; height: 35px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #818cf8; 
+                   border-radius: 50%; animation: spin 0.8s linear infinite; display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: #fff; color: #000; 
+                 padding: 12px 25px; border-radius: 50px; font-weight: 700; font-size: 14px; transition: 0.5s; z-index: 9999; }
+        #toast.show { top: 30px; }
+
+        .hint { font-size: 10px; color: #666; text-align: center; margin-top: 8px; display: none; }
+        
+        /* Footer kecil di bawah tombol */
+        .footer-credit { text-align: center; font-size: 10px; color: #444; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="bg"></div>
+
+    <div class="app-card">
+        <div class="header">
+            <h2>iPhone Quote Maker</h2>
+            <p class="attribution">Created by Tomy</p>
+        </div>
+
+        <label class="label">Teks Quote</label>
+        <textarea id="msg" class="input-field" rows="3" placeholder="Apa yang ingin kamu sampaikan?"></textarea>
+
+        <div class="grid">
+            <div>
+                <label class="label">Provider</label>
+                <select id="prov" class="input-field">
+                    <option value="Telkomsel">Telkomsel</option>
+                    <option value="Indosat">Indosat</option>
+                    <option value="AXIS">AXIS</option>
+                    <option value="XL Axiata">XL Axiata</option>
+                    <option value="Smartfren">Smartfren</option>
+                    <option value="Tri">Tri</option>
+                    <option value="WiFi">WiFi</option>
+                </select>
+            </div>
+            <div>
+                <label class="label">Jaringan</label>
+                <select id="net" class="input-field">
+                    <option value="">Default</option>
+                    <option value=" 5G">5G</option>
+                    <option value=" 4G">4G</option>
+                    <option value=" LTE">LTE</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div>
+                <label class="label">Jam</label>
+                <input type="text" id="time" class="input-field" placeholder="00:00">
+            </div>
+            <div>
+                <label class="label">Baterai (%)</label>
+                <input type="number" id="bat" class="input-field" value="100">
+            </div>
+        </div>
+
+        <button id="genBtn" class="btn btn-gen" onclick="prosesGenerate()">
+            ⚡ BUAT SEKARANG
+        </button>
+
+        <div class="preview-box">
+            <div id="loader" class="spinner"></div>
+            <img id="resultImg" alt="Hasil Quote">
+        </div>
+
+        <button id="dlBtn" class="btn btn-dl" onclick="downloadSekarang()">
+            📥 SIMPAN KE GALERI (PNG)
+        </button>
+        <p id="hintText" class="hint">*Tahan gambar jika tombol tidak merespon.</p>
+        
+        <div class="footer-credit">Design & System by Tomy</div>
+    </div>
+
+    <div id="toast">Notifikasi</div>
+
+    <script>
+        const setInitialTime = () => {
+            const d = new Date();
+            document.getElementById('time').value = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        };
+        setInitialTime();
+
+        function showToast(m) {
+            const t = document.getElementById('toast');
+            t.innerText = m;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        let linkGambarSekarang = "";
+
+        function prosesGenerate() {
+            const msg = document.getElementById('msg').value.trim();
+            const prov = document.getElementById('prov').value;
+            const net = document.getElementById('net').value;
+            const time = document.getElementById('time').value;
+            const bat = document.getElementById('bat').value;
+
+            if (!msg) {
+                showToast("⚠️ Mohon isi teks!");
+                return;
+            }
+
+            const btn = document.getElementById('genBtn');
+            const dl = document.getElementById('dlBtn');
+            const hint = document.getElementById('hintText');
+            const img = document.getElementById('resultImg');
+            const loader = document.getElementById('loader');
+
+            btn.disabled = true;
+            btn.innerText = "⏳ Sedang Memproses...";
+            dl.style.display = 'none';
+            hint.style.display = 'none';
+            img.style.display = 'none';
+            loader.style.display = 'block';
+
+            const carrier = encodeURIComponent(prov + net);
+            const apiUrl = `https://brat.siputzx.my.id/iphone-quoted?time=${encodeURIComponent(time)}&messageText=${encodeURIComponent(msg)}&carrierName=${carrier}&batteryPercentage=${bat}&signalStrength=4&emojiStyle=apple&_v=${Date.now()}`;
+
+            img.src = apiUrl;
+
+            img.onload = () => {
+                linkGambarSekarang = apiUrl;
+                img.style.display = 'block';
+                loader.style.display = 'none';
+                dl.style.display = 'flex';
+                hint.style.display = 'block';
+                btn.disabled = false;
+                btn.innerText = "⚡ BUAT SEKARANG";
+                showToast("✅ Berhasil Dibuat!");
+            };
+
+            img.onerror = () => {
+                loader.style.display = 'none';
+                btn.disabled = false;
+                btn.innerText = "⚡ BUAT SEKARANG";
+                showToast("❌ Gagal mengambil gambar.");
+            };
+        }
+
+        async function downloadSekarang() {
+            if (!linkGambarSekarang) return;
+            
+            const btnDl = document.getElementById('dlBtn');
+            btnDl.innerText = "⏳ Mengunduh...";
+            btnDl.disabled = true;
+
+            try {
+                const response = await fetch(linkGambarSekarang);
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                
+                const a = document.createElement("a");
+                a.href = blobUrl;
+                a.download = `Quote_By_Tomy_${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                
+                window.URL.revokeObjectURL(blobUrl);
+                document.body.removeChild(a);
+                
+                showToast("💾 Tersimpan!");
+            } catch (e) {
+                window.open(linkGambarSekarang, '_blank');
+                showToast("Membuka gambar di tab baru...");
+            } finally {
+                btnDl.innerText = "📥 SIMPAN KE GALERI (PNG)";
+                btnDl.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
